@@ -1,10 +1,15 @@
 import { Schema, model } from 'mongoose';
 
 const userSchema = new Schema({
-  name: String,
-  email: String,
+  name: { type: String, required: true, trim: true },
+  email: {
+    type: String,
+    required: true,
+    trim: true,
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address'],
+  },
   team: { type: Schema.Types.ObjectId, ref: 'Team' },
-  fitnessGoal: String,
+  fitnessGoal: { type: String, required: true, trim: true },
 });
 
 export const User = model('User', userSchema);

@@ -28,22 +28,25 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 ## Implementation decisions
 
-Record your plan here before editing code.
-
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep route components under `octofit-tracker/frontend/src/components`, use `src/api/client.ts` for URL construction and fetch behavior, and render loading, empty, success, and accessible error states for each capability. Use the shared React app and Bootstrap layout rather than duplicating page structure.
+- Logic tier decision: Use explicit Express routes and service functions under `octofit-tracker/backend/src/routes` and `octofit-tracker/backend/src/services`. Keep request validation and error responses at the API/service boundary, and do not let invalid Mongoose casts become 500 responses.
+- Data tier decision: Define required fields and ObjectId relationships in the Mongoose schemas. Seed stable demo users, teams, activities, and workouts with upserts; preserve unrelated records and reconcile a demo user's team membership when reseeding.
+- Activity tracking approach: Validate `userId` and `teamId` as existing ObjectIds before creating an activity. Store the submitted user, team, type, and minutes, compute positive points, set `occurredAt`, and support both list and create operations through the shared service.
+- Team management approach: Require a team name and mascot; default `members` to an empty array. Accept existing member ObjectIds, preserve submitted name and mascot in responses, and expose 400 responses for missing or invalid team input.
+- Leaderboard approach: Aggregate activity points by team, sort descending by `totalPoints`, and add a 1-based rank to each `{ teamName, totalPoints, rank }` entry. Read from stored activity records rather than maintaining a separate leaderboard collection.
+- Workout suggestions approach: Find the user by email, match workouts to the user's fitness goal or recent activity focus, and return a clear reason for the first recommendation. Return a deliberate 4xx when no user matches; keep suggestion logic in backend services and render the returned suggestions in the frontend.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+- Data tier: `npm run test:data --prefix octofit-tracker/backend`
+  - Verifies required Mongoose fields, ObjectId relationships, seeded representative records, preservation of unrelated records, membership reconciliation, and idempotent reseeding. Failures indicate incomplete schemas or seed behavior.
+- API tier: `npm run test:api --prefix octofit-tracker/backend`
+  - Verifies activity and team create/list behavior, deliberate 4xx responses, ranked team totals, workout matching, and unknown-user handling. Failures indicate missing route or service behavior.
+- Presentation tier: `npm test --prefix octofit-tracker/frontend`
+  - Verifies API rendering and workout requests across `/activities`, `/teams`, `/leaderboard`, and `/workouts`, including loading, empty, success, and accessible error states. Failures indicate incomplete components or API client usage.
+- Backend build: `npm run build --prefix octofit-tracker/backend`
+  - Verifies backend TypeScript and Express/Mongoose integration. Run after the data and API tests pass.
+- Frontend build: `npm run build --prefix octofit-tracker/frontend`
+  - Verifies frontend TypeScript and Vite production compilation. Run after the presentation tests pass.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+Implementation order: data tier first, then API routes/services, then presentation components, and finally both builds. Re-run the smallest relevant command after each capability change.
